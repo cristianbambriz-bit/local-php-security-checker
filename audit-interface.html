@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auditor de Seguridad IA - Auditorías Responsables</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a237e 0%, #283593 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            height: 92vh;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a237e 0%, #283593 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px 12px 0 0;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .legal-notice {
+            background: #fff3cd;
+            border-left: 4px solid #ff9800;
+            padding: 12px 16px;
+            font-size: 12px;
+            color: #856404;
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+        }
+
+        .legal-notice strong {
+            color: #ff6f00;
+        }
+
+        .controls {
+            padding: 15px 20px;
+            background: #f5f5f5;
+            border-bottom: 1px solid #e0e0e0;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .control-group label {
+            font-weight: 600;
+            color: #333;
+            font-size: 13px;
+        }
+
+        .control-group select,
+        .control-group input {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 13px;
+            font-family: inherit;
+        }
+
+        .control-group select:focus,
+        .control-group input:focus {
+            outline: none;
+            border-color: #1a237e;
+            box-shadow: 0 0 0 3px rgba(26, 35, 126, 0.1);
+        }
+
+        .status-bar {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .status-badge {
+            font-size: 12px;
+            padding: 5px 10px;
+            background: #e3f2fd;
+            color: #1976d2;
+            border-radius: 4px;
+            min-width: 100px;
+            text-align: center;
+        }
+
+        .status-badge.connected {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .status-badge.restricted {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .status-badge.authorized {
+            background: #f3e5f5;
+            color: #6a1b9a;
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #fafafa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            word-wrap: break-word;
+            line-height: 1.5;
+            font-size: 14px;
+        }
+
+        .user .message-content {
+            background: linear-gradient(135deg, #1a237e 0%, #283593 100%);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .ai .message-content {
+            background: white;
+            color: #333;
+            border: 1px solid #e0e0e0;
+            border-bottom-left-radius: 4px;
+        }
+
+        .ai.warning .message-content {
+            border-left: 4px solid #ff9800;
+            background: #fff3e0;
+        }
+
+        .ai.error .message-content {
+            border-left: 4px solid #f44336;
+            background: #ffebee;
+        }
+
+        .ai.success .message-content {
+            border-left: 4px solid #4caf50;
+            background: #e8f5e9;
+        }
+
+        .timestamp {
+            font-size: 12px;
+            opacity: 0.6;
+            margin-top: 5px;
+        }
+
+        .vulnerability-card {
+            background: white;
+            border-left: 4px solid #f44336;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin: 10px 0;
+            font-size: 13px;
+        }
+
+        .vulnerability-card.p1 {
+            border-left-color: #f44336;
+            background: #ffebee;
+        }
+
+        .vulnerability-card.p2 {
+            border-left-color: #ff9800;
+            background: #fff3e0;
+        }
+
+        .vulnerability-card.p3 {
+            border-left-color: #ffc107;
+            background: #fffde7;
+        }
+
+        .severity-tag {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-right: 8px;
+        }
+
+        .severity-tag.p1 {
+            background: #f44336;
+            color: white;
+        }
+
+        .severity-tag.p2 {
+            background: #ff9800;
+            color: white;
+        }
+
+        .severity-tag.p3 {
+            background: #ffc107;
+            color: black;
+        }
+
+        .quick-prompts {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
+        .quick-prompt-btn {
+            padding: 6px 12px;
+            background: #e3f2fd;
+            color: #1976d2;
+            border: 1px solid #1976d2;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .quick-prompt-btn:hover {
+            background: #1976d2;
+            color: white;
+        }
+
+        .input-container {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .quick-prompts-section {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #1a237e;
+            box-shadow: 0 0 0 3px rgba(26, 35, 126, 0.1);
+        }
+
+        button {
+            padding: 12px 20px;
+            background: linear-gradient(135deg, #1a237e 0%, #283593 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(26, 35, 126, 0.3);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .clear-btn {
+            background: #ff9800;
+        }
+
+        .error-notice {
+            background: #ffebee;
+            color: #c62828;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #c62828;
+            font-size: 13px;
+        }
+
+        .info-notice {
+            background: #e3f2fd;
+            color: #1565c0;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #1565c0;
+            font-size: 13px;
+        }
+
+        .authorization-check {
+            background: #f3e5f5;
+            border: 2px solid #6a1b9a;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 13px;
+        }
+
+        .authorization-check label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+
+        .authorization-check input[type="checkbox"] {
+            cursor: pointer;
+            width: 16px;
+            height: 16px;
+        }
+
+        @media (max-width: 800px) {
+            .message-content {
+                max-width: 90%;
+            }
+            
+            .controls {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 20px;
+            }
+        }
+
+        code {
+            background: #f5f5f5;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+
+        .ai code {
+            background: #e0e0e0;
+        }
+
+        .user code {
+            background: rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔒 Auditor de Seguridad IA - Responsable</h1>
+            <p>Auditorías autorizadas de seguridad | Enfoque legal y ético</p>
+        </div>
+
+        <div class="legal-notice">
+            <span>⚖️</span>
+            <div>
+                <strong>AVISO LEGAL:</strong> Esta herramienta es para auditorías autorizadas solamente. 
+                Debes tener permiso explícito del propietario del sistema. El acceso no autorizado es ILEGAL.
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label for="target-type">Tipo de auditoría:</label>
+                <select id="target-type">
+                    <option value="web">Aplicación Web</option>
+                    <option value="api">API REST</option>
+                    <option value="mobile">Aplicación Móvil</option>
+                    <option value="infrastructure">Infraestructura</option>
+                    <option value="code">Análisis de Código</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="severity-filter">Filtrar por severidad:</label>
+                <select id="severity-filter">
+                    <option value="all">Todas (P1, P2, P3)</option>
+                    <option value="p1">Solo P1 (Críticas)</option>
+                    <option value="p1-p2">P1 y P2 (Críticas + Altas)</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="model-select">Modelo IA:</label>
+                <select id="model-select">
+                    <option value="">Cargando modelos...</option>
+                </select>
+            </div>
+
+            <div class="control-group status-bar">
+                <div class="status-badge connected" id="status">🟢 Conectado</div>
+                <div class="status-badge" id="auth-status">🔓 No autorizado</div>
+            </div>
+        </div>
+
+        <div class="chat-container" id="chat-container">
+            <div class="authorization-check">
+                <strong>✓ Confirmación de Auditoría Autorizada:</strong>
+                <label>
+                    <input type="checkbox" id="auth-checkbox" />
+                    Confirmo que tengo autorización explícita para auditar este sistema
+                </label>
+                <label>
+                    <input type="checkbox" id="legal-checkbox" />
+                    Confirmo que usaré esta herramienta dentro del marco legal
+                </label>
+                <label>
+                    <input type="checkbox" id="disclosure-checkbox" />
+                    Confirmo que reportaré vulnerabilidades responsablemente (disclosure responsable)
+                </label>
+            </div>
+
+            <div class="info-notice">
+                💡 <strong>Inicio rápido:</strong> Selecciona checkboxes arriba, luego usa los botones de prompts rápidos o escribe tu propia consulta.
+            </div>
+        </div>
+
+        <div class="input-container">
+            <div class="quick-prompts-section">📋 Prompts Rápidos para P1 (Vulnerabilidades Críticas):</div>
+            <div class="quick-prompts">
+                <button class="quick-prompt-btn" data-prompt="¿Cuáles son las vulnerabilidades P1 más comunes en aplicaciones web? Incluye CWE y forma de detectarlas.">🔓 Top P1 Web</button>
+                <button class="quick-prompt-btn" data-prompt="Analiza código vulnerable: ¿Qué vulnerabilidades P1 ves? Proporciona: CWE, CVE, impacto, corrección segura.">🔍 Analizar Código</button>
+                <button class="quick-prompt-btn" data-prompt="¿Cuáles son los P1 en APIs REST? Cómo testearlos en forma autorizada.">⚙️ P1 en APIs</button>
+                <button class="quick-prompt-btn" data-prompt="Guía de disclosure responsable: cómo reportar vulnerabilidades P1 correctamente.">📬 Disclosure</button>
+            </div>
+
+            <div class="input-group">
+                <input
+                    type="text"
+                    id="message-input"
+                    placeholder="Describe tu auditoría, vulnerabilidad sospechada, o código a analizar..."
+                    autocomplete="off"
+                />
+                <button id="send-btn">Enviar</button>
+                <button class="clear-btn" id="clear-btn">Limpiar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chatContainer = document.getElementById('chat-container');
+        const messageInput = document.getElementById('message-input');
+        const sendBtn = document.getElementById('send-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const modelSelect = document.getElementById('model-select');
+        const statusEl = document.getElementById('status');
+        const authStatusEl = document.getElementById('auth-status');
+        const authCheckbox = document.getElementById('auth-checkbox');
+        const legalCheckbox = document.getElementById('legal-checkbox');
+        const disclosureCheckbox = document.getElementById('disclosure-checkbox');
+        const severityFilter = document.getElementById('severity-filter');
+        const targetType = document.getElementById('target-type');
+        const quickPromptBtns = document.querySelectorAll('.quick-prompt-btn');
+
+        const API_URL = 'http://localhost:11434';
+        let isLoading = false;
+        let selectedModel = null;
+        let isAuthorized = false;
+
+        // Cargar modelos
+        async function loadModels() {
+            try {
+                const response = await fetch(`${API_URL}/api/tags`);
+                if (!response.ok) throw new Error('No se pudo conectar a Ollama');
+                
+                const data = await response.json();
+                const models = data.models || [];
+                
+                if (models.length === 0) {
+                    showError('⚠️ No hay modelos instalados. Descarga uno: ollama pull mistral');
+                    return;
+                }
+
+                modelSelect.innerHTML = '';
+                models.forEach(model => {
+                    const option = document.createElement('option');
+                    option.value = model.name;
+                    option.textContent = `${model.name}`;
+                    modelSelect.appendChild(option);
+                });
+
+                selectedModel = models[0].name;
+                modelSelect.value = selectedModel;
+                updateConnectionStatus('connected');
+                
+            } catch (error) {
+                updateConnectionStatus('disconnected');
+                showError(`❌ Error: ${error.message}`);
+            }
+        }
+
+        function updateConnectionStatus(state) {
+            if (state === 'connected') {
+                statusEl.textContent = '🟢 Conectado';
+                statusEl.className = 'status-badge connected';
+            } else {
+                statusEl.textContent = '🔴 Desconectado';
+                statusEl.className = 'status-badge';
+            }
+        }
+
+        function updateAuthStatus() {
+            isAuthorized = authCheckbox.checked && legalCheckbox.checked && disclosureCheckbox.checked;
+            
+            if (isAuthorized) {
+                authStatusEl.textContent = '🔐 Autorizado';
+                authStatusEl.className = 'status-badge authorized';
+                sendBtn.disabled = false;
+            } else {
+                authStatusEl.textContent = '🔓 No autorizado';
+                authStatusEl.className = 'status-badge restricted';
+                sendBtn.disabled = true;
+            }
+        }
+
+        function addMessage(content, type = 'ai') {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type === 'user' ? 'user' : 'ai'}`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.innerHTML = `
+                ${content}
+                <div class="timestamp">${new Date().toLocaleTimeString('es-ES')}</div>
+            `;
+            
+            messageDiv.appendChild(contentDiv);
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function showError(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error-notice';
+            errorDiv.textContent = message;
+            chatContainer.appendChild(errorDiv);
+        }
+
+        function showInfo(message) {
+            const infoDiv = document.createElement('div');
+            infoDiv.className = 'info-notice';
+            infoDiv.textContent = message;
+            chatContainer.appendChild(infoDiv);
+        }
+
+        async function sendMessage(text = null) {
+            if (!isAuthorized) {
+                showError('❌ Debes confirmar que tienes autorización para auditar este sistema.');
+                return;
+            }
+
+            const message = text || messageInput.value.trim();
+            
+            if (!message) return;
+            if (isLoading) return;
+
+            // Contexto de auditoría
+            const auditContext = `
+[CONTEXTO DE AUDITORÍA - RESPONSABLE Y LEGAL]
+- Tipo: ${targetType.value}
+- Severidad buscada: ${severityFilter.value}
+- Autorización: CONFIRMADA
+- Objetivo: Encontrar vulnerabilidades P1 y reportarlas responsablemente
+
+[INSTRUCCIONES PARA LA IA]
+1. Solo proporciona información para auditorías AUTORIZADAS
+2. Siempre menciona que debe haber autorización explícita
+3. Para cada vulnerabilidad P1 encontrada, incluye:
+   - CWE/CVE identificador
+   - Impacto (confidencialidad, integridad, disponibilidad)
+   - Forma de detectarla en test autorizado
+   - Corrección segura
+4. Recomienda disclosure responsable
+5. No proporciones información para ataques no autorizados
+
+Usuario pregunta: ${message}
+            `;
+
+            addMessage(message, 'user');
+            messageInput.value = '';
+            messageInput.disabled = true;
+            sendBtn.disabled = true;
+            isLoading = true;
+
+            try {
+                const response = await fetch(`${API_URL}/api/generate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        model: selectedModel,
+                        prompt: auditContext,
+                        stream: false
+                    })
+                });
+
+                if (!response.ok) throw new Error('Error en respuesta');
+
+                const data = await response.json();
+                addMessage(`${data.response}\n\n⚖️ <em>Recuerda reportar responsablemente según CVD (Coordinated Vulnerability Disclosure)</em>`, 'ai');
+
+            } catch (error) {
+                showError(`❌ Error: ${error.message}`);
+            } finally {
+                messageInput.disabled = false;
+                updateAuthStatus();
+                isLoading = false;
+                messageInput.focus();
+            }
+        }
+
+        // Event listeners
+        sendBtn.addEventListener('click', () => sendMessage());
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey && isAuthorized) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        clearBtn.addEventListener('click', () => {
+            if (confirm('¿Borrar historial de auditoría?')) {
+                const allMessages = chatContainer.querySelectorAll('.message, .error-notice, .info-notice, .authorization-check');
+                allMessages.forEach((msg, idx) => {
+                    if (idx > 0) msg.remove();
+                });
+            }
+        });
+
+        quickPromptBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (isAuthorized) {
+                    sendMessage(btn.dataset.prompt);
+                } else {
+                    showError('⚠️ Confirma autorización primero (checkboxes arriba)');
+                }
+            });
+        });
+
+        authCheckbox.addEventListener('change', updateAuthStatus);
+        legalCheckbox.addEventListener('change', updateAuthStatus);
+        disclosureCheckbox.addEventListener('change', updateAuthStatus);
+
+        // Inicializar
+        loadModels();
+        updateAuthStatus();
+        setInterval(loadModels, 5000);
+    </script>
+</body>
+</html>
